@@ -437,35 +437,27 @@ ui <- page_navbar(
 
     # Key Findings & Limitations Footer Card (visible across Tab 1)
     card(
-      card_header("Key Findings & Interpretation Limitations"),
+      card_header("Key Findings & Limitations"),
       layout_columns(
         col_widths = c(6, 6),
         div(
-          h6("Key Findings Supported by the Data", class = "text-primary fw-bold"),
+          h6("Key Findings", class = "text-primary fw-bold"),
           tags$ul(
             class = "small mb-0",
-            tags$li(tags$strong("Raw counts measure scale, not fairness (Step 1): "),
-                    "Outer growth LGAs such as Casey (1,286 unique stops), Hume (1,027), Wyndham (934), and Whittlesea (915) have the most physical stops, yet rely mainly on buses and trains across very large geographic areas."),
-            tags$li(tags$strong("Adjusting for land area and residents reverses the rankings (Step 2): "),
-                    "Stop density declines sharply with distance from Melbourne CBD — inner and middle LGAs (Port Phillip 18.3, Stonnington 17.8, Glen Eira 17.1, Melbourne 16.2, Darebin 16.0 stops/km²) have far denser networks than outer LGAs (< 4 stops/km²). Casey drops from #1 in raw stops to #23 in stop density."),
-            tags$li(tags$strong("Multi-modal inner/middle LGAs lead the composite index (Step 3): "),
-                    "Under equal weights, Darebin (85.3), Stonnington (83.1), Maribyrnong (78.3), Whitehorse (78.2), and Yarra (76.6) rank highest because they combine high stop density, strong per-resident coverage, frequent weekday routes, and all 3 modes (Bus, Tram, Train)."),
-            tags$li(tags$strong("Weighting choices matter most in the middle of the table: "),
-                    "Across five alternative weightings, top and bottom groups remain consistent (ρ = 0.897–0.983), but individual LGAs can move up to 11 ranks — illustrating why any index reflects a judgement.")
+            tags$li(tags$strong("Scale ≠ fairness: "), "Outer LGAs like Casey (1,286 stops) and Hume (1,027) top raw counts mainly due to size."),
+            tags$li(tags$strong("Fair rates reverse rankings: "), "Inner/middle LGAs lead stop density (Port Phillip 18.3, Stonnington 17.8, Darebin 16.0 stops/km²), while Casey drops from #1 raw to #23."),
+            tags$li(tags$strong("Multi-modal LGAs lead the index: "), "Darebin (85.3), Stonnington (83.1), and Maribyrnong (78.3) top equal weights by combining density, frequency, and all 3 modes."),
+            tags$li(tags$strong("Weights shift mid-table ranks: "), "Top/bottom tiers stay stable across weightings (ρ = 0.897–0.983), though individual LGAs can shift up to 11 places.")
           )
         ),
         div(
-          h6("Data Limitations & Responsible Interpretation", class = "text-danger fw-bold"),
+          h6("Key Limitations", class = "text-danger fw-bold"),
           tags$ul(
             class = "small mb-0",
-            tags$li(tags$strong("LGA aggregation hides local pockets: "),
-                    "LGA averages mask stark differences between well-served transit corridors and car-dependent suburbs inside the same municipality."),
-            tags$li(tags$strong("Residents vs. daytime users: "),
-                    "ABS 2024 figures measure usual residents, not commuters, students, or visitors — this notably affects City of Melbourne's per-resident rates."),
-            tags$li(tags$strong("Straight-line distance & route-wide frequency: "),
-                    "CBD distance is Euclidean (straight line to State Library of Victoria), not actual travel time. Route frequencies are route-wide estimates; 45 of 498 routes lack frequency data (kept as NA, never 0) and 4 outer partial-boundary LGAs have 50–58% coverage (explicitly flagged)."),
-            tags$li(tags$strong("Boundary & scope decisions: "),
-                    "Unincorporated Vic (0.18 km², 964 residents, 2 stop records) is excluded from rankings. Sector shares are used strictly as context and never used to split LGA indicators. Facility counts and age distributions are descriptive context only, not causal explanations.")
+            tags$li(tags$strong("LGA averages: "), "Hide local gaps between well-served corridors and pockets inside the same LGA."),
+            tags$li(tags$strong("Residents only: "), "ABS 2024 counts exclude daytime commuters and visitors (notably affecting City of Melbourne)."),
+            tags$li(tags$strong("Distance & frequency: "), "CBD distance is straight-line (not travel time); 45/498 routes lack frequency data (kept as NA; 4 outer LGAs have 50–58% coverage)."),
+            tags$li(tags$strong("Scope & context: "), "Unincorporated Vic is excluded; sectors, facilities, and age groups are context only and never split transport metrics.")
           )
         )
       )
@@ -643,45 +635,6 @@ ui <- page_navbar(
       ),
       uiOutput("t5_table_desc"),
       DTOutput("main_processed_table")
-    )
-  ),
-
-  # ============================================================================
-  # TAB 6: STUDENT CREDIT
-  # ============================================================================
-  nav_panel(
-    "6. Student Credit",
-    layout_columns(
-      col_widths = c(6, 6),
-      card(
-        card_header("Student Information"),
-        tags$p(tags$strong("Student name: "), "William Ekapanna Rusmana"),
-        tags$p(tags$strong("Subject code: "), "CSE2DV — Data Visualisation (Semester 2026)"),
-        tags$p(tags$strong("Assessment: "), "Assessment 2 — Interactive Commute Pattern Dashboard (Task 2)"),
-        tags$p(class = "mb-0", tags$strong("Application title: "), "Greater Melbourne Public Transport Service Availability Explorer")
-      ),
-      card(
-        card_header("Individual Work Statement"),
-        p(class = "mb-0", "This application and its accompanying data preprocessing and processing pipelines were prepared by William Ekapanna Rusmana as an individual submission for CSE2DV Assessment 2. All analytical decisions, task abstractions, data quality treatments, visualisations, and interpretations align directly with the student's Task 1A Presentation Plan and Task 1B Data Preprocessing report.")
-      )
-    ),
-
-    card(
-      card_header("Data Acknowledgements"),
-      tags$ul(
-        class = "small mb-0",
-        tags$li(tags$strong("Public Transport Victoria (PTV) / Department of Transport and Planning (Victoria): "),
-                "Public transport stop locations (stops.geojson), stop-route records (lga_stops_routes.csv), and route-level service frequency estimates (routes_city_freq.csv), provided via the CSE2DV assessment package."),
-        tags$li(tags$strong("Australian Bureau of Statistics (ABS): "),
-                "Regional population by age and sex, 2024 — Table 3: Estimated resident population by age, Local Government Areas, persons — 30 June 2024 (32350DS0003_2024.xlsx, released 28 August 2025), and ASGS 2021–2024 LGA correspondence (LGA_2021_LGA_2024.csv)."),
-        tags$li(tags$strong("CSE2DV Teaching Team (La Trobe University): "),
-                "LGA boundary geometry (lga_area.geojson), area and CBD distance context (lga_area.csv), metropolitan sector overlaps (lga_sector.csv), neighbour adjacencies (lga_adjacents.csv), facility context counts (lga_details.csv), and the base Shiny app six-tab template structure.")
-      )
-    ),
-
-    card(
-      card_header("AI Use Declaration"),
-      p(class = "small mb-0", "AI coding assistance was used to support R Shiny UI layout structuring, interactive visualisation debugging, and code refactoring while strictly implementing the student's own Task 1A design plan, Task 1B preprocessing decisions, and verified indicator formulas. All data checks, processed tables, visual outputs, and written interpretations were reviewed and verified by the student.")
     )
   )
 )

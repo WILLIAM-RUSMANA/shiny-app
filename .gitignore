@@ -1,0 +1,26 @@
+# Presentation script
+script.txt
+
+# AI instructions & agent files
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.cursorrules
+.cursor/
+.claude/
+.gemini/
+.github/copilot-instructions.md
+ai_instructions*
+AI_INSTRUCTIONS*
+
+# Assessment instructions & local archives
+task1_docs/
+*.zip
+
+# RStudio / OS temporary files
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+desktop.ini
+.DS_Store
