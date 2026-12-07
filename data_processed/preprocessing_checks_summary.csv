@@ -1,0 +1,10 @@
+check,finding
+Number of rows in each file,area: 36; details: 35; sector: 41; adjacents: 174; mapping: 565; stops_routes: 41188; freq: 453
+Number of unique LGAs,area 36; details 35; adjacents 35; stops-routes (raw) 80 -> 36 in scope; ABS Victoria 80
+Missing values by column,"Blanks in route_number (595 in scope), route_name (6), Melbourne facility counts (4), Wyndham adjacency code (3, recovered)"
+Duplicate rows,4 exact duplicate stop-route rows (removed); 431 duplicate stop points (collapsed)
+Unmatched LGAs after joining,Direct 2021<->2024 join: 1 unmatched (Moreland); via mapping table: 0
+Unmatched route-frequency records,45 of 498 in-scope routes have no frequency (kept as NA)
+Population total before and after filtering,"27,194,369 (Australia) -> 6,978,719 (Victoria) -> 5,422,954 (36 LGAs) -> 5,421,990 (35 comparable LGAs)"
+Treatment of Unincorporated Vic,"Kept with is_special_record flag; excluded from comparisons, rankings and index (0.18 km2, 964 residents, 2 records)"
+Difference between raw and normalised indicators,"Prepared in Task 2A: raw counts (TA1) compared with per-resident, per-km2 & weekday service rates (TA2) and 0-100 composite index (TA3)"

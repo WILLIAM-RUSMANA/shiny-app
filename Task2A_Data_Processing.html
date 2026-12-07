@@ -1,0 +1,784 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CSE2DV Assessment 2 - Task 2A: Data Processing</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1.5rem;line-height:1.6;color:#2c3e50;background:#fff;}h1,h2,h3{color:#1b365d;margin-top:1.8rem;} h1{border-bottom:2px solid #18bc9c;padding-bottom:.4rem;}.meta{background:#f4f7f9;border-left:4px solid #18bc9c;padding:1rem 1.25rem;margin-bottom:2rem;border-radius:4px;}pre{background:#f8f9fa;border:1px solid #e1e4e8;border-radius:6px;padding:1rem;overflow-x:auto;font-size:.86rem;}code{font-family:Consolas,Monaco,monospace;background:#f1f3f5;padding:.1rem .3rem;border-radius:3px;font-size:.9em;}pre code{background:none;padding:0;}table{border-collapse:collapse;width:100%;margin:1.2rem 0;font-size:.88rem;}th,td{border:1px solid #dee2e6;padding:.45rem .65rem;text-align:left;}th{background:#2c3e50;color:#fff;} tr:nth-child(even){background:#f8f9fa;}</style></head><body><div class="meta"><h1 style="margin-top:0;border:none;">CSE2DV Assessment 2 &mdash; Task 2A: Data Processing</h1><strong>Public Transport Service Availability Across Greater Melbourne LGAs</strong><br>William Ekapanna Rusmana | Generated: 07 December 2026</div><h1>1. Overview and Scope</h1>
+<p>This document prepares the presentation-ready tables and indicators for <strong>Task 2B (Interactive Shiny Presentation)</strong> from the cleaned datasets generated in <strong>Task 1B</strong> (<code>data_processed/clean_*.rds</code>).</p>
+<ul>
+<li><strong>Analysis scope:</strong> The <strong>35 comparable Greater Melbourne LGAs</strong> (Unincorporated Vic is retained with <code>is_special_record = TRUE</code> in <code>clean_lga_base.rds</code> for audit transparency, and excluded from comparisons, rankings, and the composite index as justified in Task 1B Issue I3).</li>
+<li><strong>Three progressive data forms</strong> matching the Task 1A Presentation Plan:
+<ol>
+<li><strong>TA1 — Scale (Raw values):</strong> Unique stops (broken down by exclusive stop mode so stacked bars sum exactly), unique routes by mode, and stop map coordinates.</li>
+<li><strong>TA2 — Fair comparison (Processed values):</strong> Rates (<code>stops_per_1000</code>, <code>weekday_freq_per_1000</code>), density (<code>stops_per_sqkm</code> using matched in-boundary stops), route frequency coverage %, and raw vs. fair rankings.</li>
+<li><strong>TA3 — Overall position (Normalised / indexed values):</strong> 0–100 min–max component scores, weighted composite index, tiers/percentiles, neighbour context (<code>lga_adjacents</code>), age mix &amp; facility context, and a 5-scenario weighting sensitivity test.</li>
+</ol>
+</li>
+</ul>
+<pre><code class="language-r">IN_DIR &lt;- &quot;data_processed&quot;
+clean_lga_base    &lt;- readRDS(file.path(IN_DIR, &quot;clean_lga_base.rds&quot;))
+clean_stop_routes &lt;- readRDS(file.path(IN_DIR, &quot;clean_stop_routes.rds&quot;))
+clean_adjacent    &lt;- readRDS(file.path(IN_DIR, &quot;clean_adjacent.rds&quot;))
+clean_stops_pts   &lt;- readRDS(file.path(IN_DIR, &quot;clean_stops_pts.rds&quot;))
+
+lga_35 &lt;- clean_lga_base %&gt;% filter(!is_special_record)
+sr_35  &lt;- clean_stop_routes %&gt;% filter(lga_code21 %in% lga_35$lga_code21)
+
+tibble(
+  dataset = c(&quot;clean_lga_base (all)&quot;, &quot;lga_35 (comparable LGAs)&quot;, &quot;sr_35 (de-duplicated stop-route records)&quot;, &quot;clean_stops_pts (36 LGAs)&quot;),
+  rows = c(nrow(clean_lga_base), nrow(lga_35), nrow(sr_35), nrow(clean_stops_pts))
+) %&gt;% kable(caption = &quot;Input cleaned datasets entering Task 2A&quot;)
+</code></pre>
+<p>Table: Input cleaned datasets entering Task 2A</p>
+<table>
+<thead>
+<tr>
+<th align="left">dataset</th>
+<th align="right">rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">clean_lga_base (all)</td>
+<td align="right">36</td>
+</tr>
+<tr>
+<td align="left">lga_35 (comparable LGAs)</td>
+<td align="right">35</td>
+</tr>
+<tr>
+<td align="left">sr_35 (de-duplicated stop-route records)</td>
+<td align="right">31722</td>
+</tr>
+<tr>
+<td align="left">clean_stops_pts (36 LGAs)</td>
+<td align="right">21385</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h1>2. Task Abstraction 1 — Scale (Raw Values)</h1>
+<ul>
+<li><strong>Datasets used:</strong> <code>clean_stop_routes.rds</code>, <code>clean_lga_base.rds</code>, <code>clean_stops_pts.rds</code></li>
+<li><strong>Variables selected:</strong> <code>lga_code21</code>, <code>lga_name21</code>, <code>lga_name24</code>, <code>dominant_sector</code>, <code>sector_mix</code>, <code>stop_id</code>, <code>vehicle</code>, <code>route_key</code>, <code>lon</code>, <code>lat</code>, <code>in_boundary</code></li>
+<li><strong>Key joins &amp; aggregations:</strong>
+<ul>
+<li>Filter <code>clean_stop_routes</code> to the 35 comparable LGAs (<code>lga_code21 %in% lga_35$lga_code21</code>).</li>
+<li>Group by <code>(lga_code21, stop_id)</code> to classify each physical stop into mutually exclusive mode groups (<code>Bus only</code>, <code>Tram only</code>, <code>Train only</code>, <code>Shared (Bus + Tram)</code>). This guarantees stacked bar segments sum <strong>exactly</strong> to <code>unique_stops</code> without double counting.</li>
+<li>Count distinct <code>route_key</code> per LGA and mode (<code>bus_routes</code>, <code>tram_routes</code>, <code>train_routes</code>), which also sums <strong>exactly</strong> to <code>unique_routes</code>.</li>
+<li>Inner join <code>clean_stops_pts</code> with the classified stops to create <code>ta1_stops_map.rds</code> for the interactive stop point map.</li>
+</ul>
+</li>
+</ul>
+<pre><code class="language-r">stop_modes &lt;- sr_35 %&gt;%
+  group_by(lga_code21, stop_id) %&gt;%
+  summarise(
+    has_bus     = any(vehicle == &quot;Bus&quot;),
+    has_tram    = any(vehicle == &quot;Tram&quot;),
+    has_train   = any(vehicle == &quot;Train&quot;),
+    n_routes    = n_distinct(route_key),
+    modes_combo = paste(sort(unique(vehicle)), collapse = &quot; + &quot;),
+    .groups = &quot;drop&quot;
+  ) %&gt;%
+  mutate(
+    stop_mode = case_when(
+      modes_combo == &quot;Bus&quot;   ~ &quot;Bus only&quot;,
+      modes_combo == &quot;Tram&quot;  ~ &quot;Tram only&quot;,
+      modes_combo == &quot;Train&quot; ~ &quot;Train only&quot;,
+      TRUE                   ~ &quot;Shared (multi-mode)&quot;
+    ),
+    stop_mode = factor(stop_mode, levels = c(&quot;Bus only&quot;, &quot;Tram only&quot;, &quot;Train only&quot;, &quot;Shared (multi-mode)&quot;))
+  )
+
+stops_wide &lt;- stop_modes %&gt;%
+  count(lga_code21, stop_mode, name = &quot;n&quot;) %&gt;%
+  pivot_wider(names_from = stop_mode, values_from = n, values_fill = 0L) %&gt;%
+  rename(
+    bus_only_stops   = `Bus only`,
+    tram_only_stops  = `Tram only`,
+    train_only_stops = `Train only`,
+    shared_stops     = `Shared (multi-mode)`
+  )
+
+routes_wide &lt;- sr_35 %&gt;%
+  distinct(lga_code21, vehicle, route_key) %&gt;%
+  count(lga_code21, vehicle, name = &quot;n&quot;) %&gt;%
+  pivot_wider(names_from = vehicle, values_from = n, values_fill = 0L) %&gt;%
+  rename(bus_routes = Bus, tram_routes = Tram, train_routes = Train)
+
+ta1_lga_scale &lt;- lga_35 %&gt;%
+  select(lga_code21, lga_name21, lga_name24, dominant_sector, sector_mix,
+         sqkm, cbd_km, population_2024, stops_in_boundary, partial_boundary) %&gt;%
+  left_join(
+    sr_35 %&gt;%
+      group_by(lga_code21) %&gt;%
+      summarise(
+        stop_route_records = n(),
+        unique_stops       = n_distinct(stop_id),
+        unique_routes      = n_distinct(route_key),
+        vehicle_types      = n_distinct(vehicle),
+        modes_present      = paste(sort(unique(vehicle)), collapse = &quot;, &quot;),
+        .groups = &quot;drop&quot;
+      ),
+    by = &quot;lga_code21&quot;
+  ) %&gt;%
+  left_join(stops_wide, by = &quot;lga_code21&quot;) %&gt;%
+  left_join(routes_wide, by = &quot;lga_code21&quot;) %&gt;%
+  arrange(desc(unique_stops))
+
+stopifnot(all(ta1_lga_scale$bus_only_stops + ta1_lga_scale$tram_only_stops +
+              ta1_lga_scale$train_only_stops + ta1_lga_scale$shared_stops == ta1_lga_scale$unique_stops))
+stopifnot(all(ta1_lga_scale$bus_routes + ta1_lga_scale$tram_routes +
+              ta1_lga_scale$train_routes == ta1_lga_scale$unique_routes))
+
+ta1_lga_scale %&gt;%
+  select(lga_name21, dominant_sector, unique_stops, bus_only_stops, tram_only_stops,
+         train_only_stops, shared_stops, unique_routes, vehicle_types) %&gt;%
+  head(10) %&gt;%
+  kable(caption = &quot;TA1 Output Preview (Top 10 LGAs by Unique Stops — Raw Values)&quot;)
+</code></pre>
+<p>Table: TA1 Output Preview (Top 10 LGAs by Unique Stops — Raw Values)</p>
+<table>
+<thead>
+<tr>
+<th align="left">lga_name21</th>
+<th align="left">dominant_sector</th>
+<th align="right">unique_stops</th>
+<th align="right">bus_only_stops</th>
+<th align="right">tram_only_stops</th>
+<th align="right">train_only_stops</th>
+<th align="right">shared_stops</th>
+<th align="right">unique_routes</th>
+<th align="right">vehicle_types</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Casey</td>
+<td align="left">Outer Melbourne</td>
+<td align="right">1286</td>
+<td align="right">1273</td>
+<td align="right">0</td>
+<td align="right">13</td>
+<td align="right">0</td>
+<td align="right">49</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td align="left">Hume</td>
+<td align="left">Outer Melbourne</td>
+<td align="right">1027</td>
+<td align="right">1008</td>
+<td align="right">0</td>
+<td align="right">19</td>
+<td align="right">0</td>
+<td align="right">54</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td align="left">Wyndham</td>
+<td align="left">Outer Melbourne</td>
+<td align="right">934</td>
+<td align="right">920</td>
+<td align="right">0</td>
+<td align="right">14</td>
+<td align="right">0</td>
+<td align="right">33</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td align="left">Whittlesea</td>
+<td align="left">Outer Melbourne</td>
+<td align="right">915</td>
+<td align="right">893</td>
+<td align="right">7</td>
+<td align="right">15</td>
+<td align="right">0</td>
+<td align="right">36</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td align="left">Whitehorse</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">898</td>
+<td align="right">828</td>
+<td align="right">55</td>
+<td align="right">15</td>
+<td align="right">0</td>
+<td align="right">37</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td align="left">Monash</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">869</td>
+<td align="right">854</td>
+<td align="right">0</td>
+<td align="right">15</td>
+<td align="right">0</td>
+<td align="right">44</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td align="left">Darebin</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">856</td>
+<td align="right">716</td>
+<td align="right">111</td>
+<td align="right">28</td>
+<td align="right">1</td>
+<td align="right">32</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td align="left">Brimbank</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">830</td>
+<td align="right">812</td>
+<td align="right">0</td>
+<td align="right">18</td>
+<td align="right">0</td>
+<td align="right">46</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td align="left">Moreland</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">815</td>
+<td align="right">659</td>
+<td align="right">95</td>
+<td align="right">39</td>
+<td align="right">22</td>
+<td align="right">37</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td align="left">Kingston (Vic.)</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">812</td>
+<td align="right">779</td>
+<td align="right">0</td>
+<td align="right">33</td>
+<td align="right">0</td>
+<td align="right">32</td>
+<td align="right">2</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h1>3. Task Abstraction 2 — Fair Comparison (Processed Values)</h1>
+<ul>
+<li><strong>Datasets used:</strong> <code>ta1_lga_scale</code>, <code>clean_lga_base.rds</code>, <code>clean_stop_routes.rds</code> (already linked with <code>routes_city_freq.csv</code> via <code>route_key</code>)</li>
+<li><strong>Variables selected:</strong> <code>unique_stops</code>, <code>stops_in_boundary</code>, <code>sqkm</code>, <code>cbd_km</code>, <code>population_2024</code>, <code>route_key</code>, <code>daily_freq</code>, <code>weekday_freq</code>, <code>weekend_freq</code>, <code>dominant_sector</code>, <code>partial_boundary</code></li>
+<li><strong>Processed values created:</strong>
+<ul>
+<li><code>stops_per_1000 = unique_stops / population_2024 * 1000</code></li>
+<li><code>stops_per_sqkm = stops_in_boundary / sqkm</code> (uses in-boundary stops so the four partial-boundary outer LGAs use matching geography; <code>stops_per_sqkm_all = unique_stops / sqkm</code> is also retained for comparison)</li>
+<li><code>weekday_freq_sum</code> = sum of <code>weekday_freq</code> across <strong>distinct matched routes</strong> per LGA (missing frequencies remain <code>NA</code>, never 0), with <code>freq_coverage_pct = 100 * routes_with_freq / routes_total</code></li>
+<li><code>weekday_freq_per_1000 = weekday_freq_sum / population_2024 * 1000</code></li>
+<li>Raw vs. fair rankings (<code>rank_raw_stops</code>, <code>rank_stops_per_1000</code>, <code>rank_stops_per_sqkm</code>, <code>rank_weekday_per_1000</code>) and rank shifts (<code>raw_rank - fair_rank</code>)</li>
+</ul>
+</li>
+</ul>
+<pre><code class="language-r">lga_freq_summary &lt;- sr_35 %&gt;%
+  distinct(lga_code21, route_key, daily_freq, weekday_freq, weekend_freq) %&gt;%
+  group_by(lga_code21) %&gt;%
+  summarise(
+    routes_total        = n(),
+    routes_with_freq    = sum(!is.na(weekday_freq)),
+    routes_missing_freq = sum(is.na(weekday_freq)),
+    freq_coverage_pct   = round(100 * routes_with_freq / routes_total, 1),
+    daily_freq_sum      = if_else(routes_with_freq &gt; 0, sum(daily_freq, na.rm = TRUE), NA_real_),
+    weekday_freq_sum    = if_else(routes_with_freq &gt; 0, sum(weekday_freq, na.rm = TRUE), NA_real_),
+    weekend_freq_sum    = if_else(routes_with_freq &gt; 0, sum(weekend_freq, na.rm = TRUE), NA_real_),
+    .groups = &quot;drop&quot;
+  )
+
+ta2_lga_fair &lt;- ta1_lga_scale %&gt;%
+  left_join(lga_freq_summary, by = &quot;lga_code21&quot;) %&gt;%
+  mutate(
+    stops_per_1000         = unique_stops / population_2024 * 1000,
+    stops_per_sqkm         = stops_in_boundary / sqkm,
+    stops_per_sqkm_all     = unique_stops / sqkm,
+    weekday_freq_per_1000  = weekday_freq_sum / population_2024 * 1000,
+    rank_raw_stops         = rank(-unique_stops, ties.method = &quot;min&quot;),
+    rank_stops_per_1000    = rank(-stops_per_1000, ties.method = &quot;min&quot;),
+    rank_stops_per_sqkm    = rank(-stops_per_sqkm, ties.method = &quot;min&quot;),
+    rank_weekday_per_1000  = rank(-weekday_freq_per_1000, ties.method = &quot;min&quot;),
+    shift_stops_per_1000   = rank_raw_stops - rank_stops_per_1000,
+    shift_stops_per_sqkm   = rank_raw_stops - rank_stops_per_sqkm,
+    shift_weekday_per_1000 = rank_raw_stops - rank_weekday_per_1000,
+    low_freq_coverage      = freq_coverage_pct &lt; 85
+  ) %&gt;%
+  arrange(rank_stops_per_sqkm)
+
+ta2_lga_fair %&gt;%
+  transmute(
+    LGA = lga_name21,
+    Sector = dominant_sector,
+    `CBD (km)` = cbd_km,
+    `Stops/km2` = round(stops_per_sqkm, 2),
+    `Stops/1k` = round(stops_per_1000, 2),
+    `Wkday Freq/1k` = round(weekday_freq_per_1000, 2),
+    `Freq Cov (%)` = freq_coverage_pct,
+    `Raw Rank` = rank_raw_stops,
+    `Density Rank` = rank_stops_per_sqkm
+  ) %&gt;%
+  head(10) %&gt;%
+  kable(caption = &quot;TA2 Output Preview (Top 10 LGAs by Stop Density — Processed Values)&quot;)
+</code></pre>
+<p>Table: TA2 Output Preview (Top 10 LGAs by Stop Density — Processed Values)</p>
+<table>
+<thead>
+<tr>
+<th align="left">LGA</th>
+<th align="left">Sector</th>
+<th align="right">CBD (km)</th>
+<th align="right">Stops/km2</th>
+<th align="right">Stops/1k</th>
+<th align="right">Wkday Freq/1k</th>
+<th align="right">Freq Cov (%)</th>
+<th align="right">Raw Rank</th>
+<th align="right">Density Rank</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Port Phillip</td>
+<td align="left">Inner Melbourne</td>
+<td align="right">5</td>
+<td align="right">18.34</td>
+<td align="right">3.35</td>
+<td align="right">8.42</td>
+<td align="right">100.0</td>
+<td align="right">28</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td align="left">Stonnington</td>
+<td align="left">Inner Melbourne</td>
+<td align="right">8</td>
+<td align="right">17.82</td>
+<td align="right">4.01</td>
+<td align="right">11.67</td>
+<td align="right">100.0</td>
+<td align="right">26</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td align="left">Glen Eira</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">12</td>
+<td align="right">17.06</td>
+<td align="right">4.10</td>
+<td align="right">7.85</td>
+<td align="right">100.0</td>
+<td align="right">16</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td align="left">Melbourne</td>
+<td align="left">Inner Melbourne</td>
+<td align="right">2</td>
+<td align="right">16.17</td>
+<td align="right">3.21</td>
+<td align="right">11.84</td>
+<td align="right">88.8</td>
+<td align="right">19</td>
+<td align="right">4</td>
+</tr>
+<tr>
+<td align="left">Darebin</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">10</td>
+<td align="right">16.01</td>
+<td align="right">5.35</td>
+<td align="right">8.13</td>
+<td align="right">100.0</td>
+<td align="right">7</td>
+<td align="right">5</td>
+</tr>
+<tr>
+<td align="left">Moreland</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">9</td>
+<td align="right">16.00</td>
+<td align="right">4.37</td>
+<td align="right">6.44</td>
+<td align="right">94.6</td>
+<td align="right">9</td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td align="left">Yarra</td>
+<td align="left">Inner Melbourne</td>
+<td align="right">3</td>
+<td align="right">15.76</td>
+<td align="right">3.06</td>
+<td align="right">13.97</td>
+<td align="right">100.0</td>
+<td align="right">30</td>
+<td align="right">7</td>
+</tr>
+<tr>
+<td align="left">Maribyrnong</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">8</td>
+<td align="right">14.89</td>
+<td align="right">4.93</td>
+<td align="right">7.17</td>
+<td align="right">91.7</td>
+<td align="right">25</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td align="left">Whitehorse</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">17</td>
+<td align="right">13.97</td>
+<td align="right">4.89</td>
+<td align="right">7.94</td>
+<td align="right">97.3</td>
+<td align="right">5</td>
+<td align="right">9</td>
+</tr>
+<tr>
+<td align="left">Moonee Valley</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">9</td>
+<td align="right">13.65</td>
+<td align="right">4.54</td>
+<td align="right">6.85</td>
+<td align="right">96.9</td>
+<td align="right">20</td>
+<td align="right">10</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h1>4. Task Abstraction 3 — Overall Position (Normalised 0–100 Index)</h1>
+<ul>
+<li><strong>Datasets used:</strong> <code>ta2_lga_fair</code>, <code>clean_lga_base.rds</code> (age groups &amp; contextual facilities), <code>clean_adjacent.rds</code></li>
+<li><strong>Normalised / indexed values created:</strong>
+<ul>
+<li>Each of the 4 indicators (<code>stops_per_sqkm</code>, <code>stops_per_1000</code>, <code>weekday_freq_per_1000</code>, <code>vehicle_types</code>) is min–max rescaled across the 35 comparable LGAs to a common <strong>0–100 scale</strong>: $(x - \min) / (\max - \min) \times 100$.</li>
+<li><strong>Default Composite Index (<code>index_equal</code>):</strong> Equal 25% weighted mean of the 4 normalised component scores (adjustable interactively via sliders in the Shiny app).</li>
+<li><strong>Relative standing:</strong> <code>index_rank</code> (1–35), <code>index_percentile</code> (0–100), and <code>index_tier</code> (Higher / Middle / Lower third).</li>
+<li><strong>Neighbour context:</strong> Mean equal-weight index of adjacent LGAs inside the 35-LGA study set (<code>neighbours_mean_index</code>).</li>
+<li><strong>Sensitivity test:</strong> Compares equal weights (<code>S0</code>) against 5 alternative weightings (<code>S1</code>–<code>S5</code>) to show how weighting judgements affect ranks.</li>
+</ul>
+</li>
+</ul>
+<pre><code class="language-r">ta3_lga_index           &lt;- readRDS(file.path(IN_DIR, &quot;ta3_lga_index.rds&quot;))
+ta3_sensitivity_summary &lt;- readRDS(file.path(IN_DIR, &quot;ta3_sensitivity_summary.rds&quot;))
+
+ta3_lga_index %&gt;%
+  transmute(
+    Rank = index_rank,
+    LGA = lga_name21,
+    Sector = dominant_sector,
+    `Density (0-100)` = round(score_density, 1),
+    `Per Res (0-100)` = round(score_per_resident, 1),
+    `Weekday (0-100)` = round(score_weekday, 1),
+    `Modes (0-100)` = round(score_modes, 1),
+    `Index (0-100)` = round(index_equal, 1),
+    `Neighbours Mean` = round(neighbours_mean_index, 1),
+    Flags = data_flags
+  ) %&gt;%
+  head(12) %&gt;%
+  kable(caption = &quot;TA3 Output Preview (Top 12 LGAs on Equal-Weight 0–100 Composite Index)&quot;)
+</code></pre>
+<p>Table: TA3 Output Preview (Top 12 LGAs on Equal-Weight 0–100 Composite Index)</p>
+<table>
+<thead>
+<tr>
+<th align="right">Rank</th>
+<th align="left">LGA</th>
+<th align="left">Sector</th>
+<th align="right">Density (0-100)</th>
+<th align="right">Per Res (0-100)</th>
+<th align="right">Weekday (0-100)</th>
+<th align="right">Modes (0-100)</th>
+<th align="right">Index (0-100)</th>
+<th align="right">Neighbours Mean</th>
+<th align="left">Flags</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">1</td>
+<td align="left">Darebin</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">87.2</td>
+<td align="right">100.0</td>
+<td align="right">54.1</td>
+<td align="right">100</td>
+<td align="right">85.3</td>
+<td align="right">58.6</td>
+<td align="left">Higher-ed outlier set to NA</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="left">Stonnington</td>
+<td align="left">Inner Melbourne</td>
+<td align="right">97.1</td>
+<td align="right">53.4</td>
+<td align="right">81.9</td>
+<td align="right">100</td>
+<td align="right">83.1</td>
+<td align="right">69.3</td>
+<td align="left">None</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td align="left">Maribyrnong</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">81.1</td>
+<td align="right">85.5</td>
+<td align="right">46.6</td>
+<td align="right">100</td>
+<td align="right">78.3</td>
+<td align="right">60.8</td>
+<td align="left">None</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="left">Whitehorse</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">76.1</td>
+<td align="right">84.2</td>
+<td align="right">52.6</td>
+<td align="right">100</td>
+<td align="right">78.2</td>
+<td align="right">52.6</td>
+<td align="left">None</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td align="left">Yarra</td>
+<td align="left">Inner Melbourne</td>
+<td align="right">85.9</td>
+<td align="right">20.4</td>
+<td align="right">100.0</td>
+<td align="right">100</td>
+<td align="right">76.6</td>
+<td align="right">74.9</td>
+<td align="left">None</td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td align="left">Glen Eira</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">93.0</td>
+<td align="right">56.5</td>
+<td align="right">51.9</td>
+<td align="right">100</td>
+<td align="right">75.4</td>
+<td align="right">68.2</td>
+<td align="left">None</td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td align="left">Melbourne</td>
+<td align="left">Inner Melbourne</td>
+<td align="right">88.1</td>
+<td align="right">25.5</td>
+<td align="right">83.3</td>
+<td align="right">100</td>
+<td align="right">74.2</td>
+<td align="right">72.4</td>
+<td align="left">Facility context unavailable</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td align="left">Moreland</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">87.2</td>
+<td align="right">65.9</td>
+<td align="right">40.9</td>
+<td align="right">100</td>
+<td align="right">73.5</td>
+<td align="right">61.0</td>
+<td align="left">None</td>
+</tr>
+<tr>
+<td align="right">9</td>
+<td align="left">Bayside (Vic.)</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">70.7</td>
+<td align="right">72.2</td>
+<td align="right">50.7</td>
+<td align="right">100</td>
+<td align="right">73.4</td>
+<td align="right">68.5</td>
+<td align="left">None</td>
+</tr>
+<tr>
+<td align="right">10</td>
+<td align="left">Moonee Valley</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">74.4</td>
+<td align="right">71.9</td>
+<td align="right">44.1</td>
+<td align="right">100</td>
+<td align="right">72.6</td>
+<td align="right">67.8</td>
+<td align="left">None</td>
+</tr>
+<tr>
+<td align="right">11</td>
+<td align="left">Port Phillip</td>
+<td align="left">Inner Melbourne</td>
+<td align="right">100.0</td>
+<td align="right">30.7</td>
+<td align="right">56.4</td>
+<td align="right">100</td>
+<td align="right">71.8</td>
+<td align="right">76.5</td>
+<td align="left">None</td>
+</tr>
+<tr>
+<td align="right">12</td>
+<td align="left">Banyule</td>
+<td align="left">Middle Melbourne</td>
+<td align="right">51.0</td>
+<td align="right">68.7</td>
+<td align="right">58.8</td>
+<td align="right">100</td>
+<td align="right">69.6</td>
+<td align="right">58.8</td>
+<td align="left">None</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-r">ta3_sensitivity_summary %&gt;%
+  kable(caption = &quot;TA3 Weighting Sensitivity Analysis (Spearman rank correlation vs. Equal Weights)&quot;)
+</code></pre>
+<p>Table: TA3 Weighting Sensitivity Analysis (Spearman rank correlation vs. Equal Weights)</p>
+<table>
+<thead>
+<tr>
+<th align="left">scenario_id</th>
+<th align="left">scenario_name</th>
+<th align="right">spearman_rho</th>
+<th align="right">max_rank_move</th>
+<th align="left">top_3</th>
+<th align="left">bottom_3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">S0</td>
+<td align="left">Equal weights (25/25/25/25)</td>
+<td align="right">1.000</td>
+<td align="right">0</td>
+<td align="left">Darebin, Stonnington, Maribyrnong</td>
+<td align="left">Murrindindi, Macedon Ranges, Cardinia</td>
+</tr>
+<tr>
+<td align="left">S1</td>
+<td align="left">Density-focused (50/20/20/10)</td>
+<td align="right">0.983</td>
+<td align="right">7</td>
+<td align="left">Stonnington, Darebin, Glen Eira</td>
+<td align="left">Macedon Ranges, Cardinia, Murrindindi</td>
+</tr>
+<tr>
+<td align="left">S2</td>
+<td align="left">Per-resident focused (15/50/25/10)</td>
+<td align="right">0.897</td>
+<td align="right">11</td>
+<td align="left">Darebin, Whitehorse, Maribyrnong</td>
+<td align="left">Cardinia, Melton, Macedon Ranges</td>
+</tr>
+<tr>
+<td align="left">S3</td>
+<td align="left">Service-frequency focused (15/15/55/15)</td>
+<td align="right">0.968</td>
+<td align="right">6</td>
+<td align="left">Yarra, Stonnington, Melbourne</td>
+<td align="left">Murrindindi, Macedon Ranges, Mitchell</td>
+</tr>
+<tr>
+<td align="left">S4</td>
+<td align="left">Mode-variety focused (15/15/20/50)</td>
+<td align="right">0.978</td>
+<td align="right">9</td>
+<td align="left">Stonnington, Darebin, Yarra</td>
+<td align="left">Murrindindi, Macedon Ranges, Cardinia</td>
+</tr>
+<tr>
+<td align="left">S5</td>
+<td align="left">No mode variety (35/30/35/0)</td>
+<td align="right">0.977</td>
+<td align="right">8</td>
+<td align="left">Darebin, Stonnington, Yarra</td>
+<td align="left">Macedon Ranges, Cardinia, Melton</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h1>5. Summary of Processed Files Ready for Task 2B (Shiny App)</h1>
+<p>All processed outputs are saved in <code>data_processed/</code> (both <code>.rds</code> for fast Shiny loading and <code>.csv</code> for human inspection):</p>
+<table>
+<thead>
+<tr>
+<th>Output File</th>
+<th align="right">Rows</th>
+<th>Used In</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ta1_lga_scale.rds</code> / <code>.csv</code></td>
+<td align="right">35</td>
+<td>Tab 1 (Step 1), Tab 5</td>
+<td>Raw stop &amp; route counts by transport mode for the 35 comparable LGAs</td>
+</tr>
+<tr>
+<td><code>ta1_stops_by_mode_long.rds</code></td>
+<td align="right">140</td>
+<td>Tab 1 (Step 1)</td>
+<td>Long-format stop mode composition for the sorted stacked bar chart</td>
+</tr>
+<tr>
+<td><code>ta1_routes_by_mode_long.rds</code></td>
+<td align="right">105</td>
+<td>Tab 1 (Step 1)</td>
+<td>Long-format route mode composition when switching count toggle to routes</td>
+</tr>
+<tr>
+<td><code>ta1_stops_map.rds</code></td>
+<td align="right">21,383</td>
+<td>Tab 1 (Step 1)</td>
+<td>One point per unique stop (lon/lat, mode, route count) for the Leaflet stop map</td>
+</tr>
+<tr>
+<td><code>ta2_lga_fair.rds</code> / <code>.csv</code></td>
+<td align="right">35</td>
+<td>Tab 1 (Step 2), Tab 5</td>
+<td>Population &amp; area-adjusted rates, frequency coverage %, and raw vs. fair ranks</td>
+</tr>
+<tr>
+<td><code>ta3_lga_index.rds</code> / <code>.csv</code></td>
+<td align="right">35</td>
+<td>Tab 1 (Step 3), Tab 5</td>
+<td>Min–max 0–100 component scores, default index, tiers, neighbour &amp; age/facility context</td>
+</tr>
+<tr>
+<td><code>ta3_sensitivity.rds</code> / <code>.csv</code></td>
+<td align="right">35</td>
+<td>Tab 1 (Step 3), Tab 5</td>
+<td>Per-LGA rank range across the 6 weighting scenarios (S0–S5)</td>
+</tr>
+<tr>
+<td><code>ta3_sensitivity_summary.rds</code></td>
+<td align="right">6</td>
+<td>Tab 1 (Step 3), Tab 5</td>
+<td>Scenario-level Spearman correlations, max rank shift, and top/bottom 3 LGAs</td>
+</tr>
+<tr>
+<td><code>lga_geo_wgs84.rds</code></td>
+<td align="right">36</td>
+<td>Tab 1 (Steps 1–2)</td>
+<td>Simplified WGS84 LGA boundary polygons for fast Leaflet rendering</td>
+</tr>
+</tbody>
+</table>
+</body></html>

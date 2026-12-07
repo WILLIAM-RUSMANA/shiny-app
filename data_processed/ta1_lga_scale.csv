@@ -1,0 +1,36 @@
+lga_code21,lga_name21,lga_name24,dominant_sector,sector_mix,sqkm,cbd_km,population_2024,stops_in_boundary,partial_boundary,stop_route_records,unique_stops,unique_routes,vehicle_types,modes_present,bus_only_stops,tram_only_stops,train_only_stops,shared_stops,bus_routes,train_routes,tram_routes
+21610,Casey,Casey,Outer Melbourne,Outer 100%,409.42838,45,405415,1286,FALSE,2030,1286,49,2,"Bus, Train",1273,0,13,0,46,3,0
+23270,Hume,Hume,Outer Melbourne,Outer 100%,503.84854,27,271709,1027,FALSE,1411,1027,54,2,"Bus, Train",1008,0,19,0,46,8,0
+27260,Wyndham,Wyndham,Outer Melbourne,Outer 100%,542.0938,32,337009,934,FALSE,1180,934,33,2,"Bus, Train",920,0,14,0,30,3,0
+27070,Whittlesea,Whittlesea,Outer Melbourne,Outer 100%,489.69357,31,253204,915,FALSE,1198,915,36,3,"Bus, Train, Tram",893,7,15,0,32,3,1
+26980,Whitehorse,Whitehorse,Middle Melbourne,Middle 100%,64.28012,17,183462,898,FALSE,1250,898,37,3,"Bus, Train, Tram",828,55,15,0,32,2,3
+24970,Monash,Monash,Middle Melbourne,Middle 100%,81.48289,18,209268,869,FALSE,1515,869,44,2,"Bus, Train",854,0,15,0,39,5,0
+21890,Darebin,Darebin,Middle Melbourne,Middle 70% / Inner 30%,53.47117,10,159963,856,FALSE,1126,856,32,3,"Bus, Train, Tram",716,111,28,1,28,2,2
+21180,Brimbank,Brimbank,Middle Melbourne,Middle 100%,123.398994,16,198152,830,FALSE,1216,830,46,2,"Bus, Train",812,0,18,0,38,8,0
+25250,Moreland,Merri-bek,Middle Melbourne,Middle 60% / Inner 40%,50.952217,9,186534,815,FALSE,1044,815,37,3,"Bus, Train, Tram",659,95,39,22,30,2,5
+23430,Kingston (Vic.),Kingston (Vic.),Middle Melbourne,Middle 100%,91.36755,23,166521,812,FALSE,1184,812,32,2,"Bus, Train",779,0,33,0,29,3,0
+23670,Knox,Knox,Outer Melbourne,Outer 100%,113.91139,27,163302,798,FALSE,1189,798,23,2,"Bus, Train",786,0,12,0,22,1,0
+27450,Yarra Ranges,Yarra Ranges,Outer Melbourne,Outer 100%,1611.9332,52,160137,779,FALSE,1115,779,29,2,"Bus, Train",767,0,12,0,27,2,0
+22670,Greater Dandenong,Greater Dandenong,Outer Melbourne,Outer 100%,129.54665,29,167298,751,FALSE,1298,751,43,2,"Bus, Train",739,0,12,0,38,5,0
+21110,Boroondara,Boroondara,Middle Melbourne,Middle 100%,60.177643,9,178008,705,FALSE,908,705,29,3,"Bus, Train, Tram",433,241,31,0,20,3,6
+25340,Mornington Peninsula,Mornington Peninsula,Outer Melbourne,Outer 100%,723.9927,59,171450,691,FALSE,951,691,12,2,"Bus, Train",675,0,16,0,11,1,0
+22310,Glen Eira,Glen Eira,Middle Melbourne,Middle 100%,38.69077,12,161057,660,FALSE,822,660,37,3,"Bus, Train, Tram",516,116,28,0,25,7,5
+22170,Frankston,Frankston,Outer Melbourne,Outer 100%,129.59814,40,144615,635,FALSE,991,635,28,2,"Bus, Train",623,0,12,0,26,2,0
+24210,Manningham,Manningham,Outer Melbourne,Outer 60% / Middle 40%,113.34777,20,131761,629,FALSE,1152,629,30,1,Bus,629,0,0,0,30,0,0
+24600,Melbourne,Melbourne,Inner Melbourne,Inner 100%,37.54517,2,189381,607,FALSE,1487,607,116,3,"Bus, Train, Tram",267,280,60,0,60,34,22
+25060,Moonee Valley,Moonee Valley,Middle Melbourne,Middle 60% / Inner 40%,43.138382,9,129732,589,FALSE,813,589,32,3,"Bus, Train, Tram",465,73,20,31,25,4,3
+20660,Banyule,Banyule,Middle Melbourne,Middle 100%,62.540127,14,131931,587,FALSE,893,587,25,3,"Bus, Train, Tram",555,7,25,0,23,1,1
+24650,Melton,Melton,Outer Melbourne,Outer 100%,527.53766,32,219697,565,FALSE,778,565,27,2,"Bus, Train",559,0,6,0,23,4,0
+24410,Maroondah,Maroondah,Outer Melbourne,Outer 100%,61.40971,26,119354,542,FALSE,663,542,22,2,"Bus, Train",529,0,13,0,20,2,0
+20910,Bayside (Vic.),Bayside (Vic.),Middle Melbourne,Middle 100%,37.21107,15,106118,483,FALSE,786,483,20,3,"Bus, Train, Tram",457,10,16,0,17,2,1
+24330,Maribyrnong,Maribyrnong,Middle Melbourne,Middle 100%,31.225773,8,94251,465,FALSE,703,465,36,3,"Bus, Train, Tram",398,46,21,0,23,11,2
+26350,Stonnington,Stonnington,Inner Melbourne,Inner 50% / Middle 50%,25.650993,8,114038,457,FALSE,522,457,34,3,"Bus, Train, Tram",200,221,36,0,21,5,8
+23110,Hobsons Bay,Hobsons Bay,Middle Melbourne,Middle 100%,64.24046,13,95633,453,FALSE,766,453,17,2,"Bus, Train",426,0,27,0,15,2,0
+25900,Port Phillip,Port Phillip,Inner Melbourne,Inner 100%,20.614075,5,112669,378,FALSE,584,378,26,3,"Bus, Train, Tram",208,166,4,0,12,1,13
+21450,Cardinia,Cardinia,Outer Melbourne,Outer 100%,1282.5682,61,130383,322,FALSE,491,322,26,2,"Bus, Train",307,0,15,0,23,3,0
+27350,Yarra,Yarra,Inner Melbourne,Inner 100%,19.542076,3,100706,308,FALSE,593,308,46,3,"Bus, Train, Tram",127,152,29,0,22,12,12
+25710,Nillumbik,Nillumbik,Outer Melbourne,Outer 100%,432.33694,32,63693,244,FALSE,330,244,14,2,"Bus, Train",234,0,10,0,13,1,0
+24850,Mitchell,Mitchell,Outer Melbourne,Outer 100%,507.74557,48,56384,47,TRUE,279,167,24,2,"Bus, Train",160,0,7,0,21,3,0
+24130,Macedon Ranges,Macedon Ranges,Outer Melbourne,Outer 100%,992.1071,52,53738,97,TRUE,226,145,23,2,"Bus, Train",138,0,7,0,20,3,0
+25150,Moorabool,Moorabool,Outer Melbourne,Outer 100%,196.29828,49,39814,81,TRUE,153,126,13,2,"Bus, Train",124,0,2,0,10,3,0
+25620,Murrindindi,Murrindindi,Outer Melbourne,Outer 100%,319.50397,53,15603,25,TRUE,75,55,6,1,Bus,55,0,0,0,6,0,0

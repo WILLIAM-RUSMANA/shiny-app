@@ -1,0 +1,245 @@
+---
+title: "CSE2DV Assessment 2 — Task 2A: Data Processing for Task Abstractions 1–3"
+subtitle: "Public Transport Service Availability Across Greater Melbourne LGAs"
+author: "William Ekapanna Rusmana"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    toc_float: true
+    theme: flatly
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+library(dplyr)
+library(tidyr)
+library(readr)
+library(stringr)
+library(knitr)
+```
+
+# 1. Overview and Scope
+
+This document prepares the presentation-ready tables and indicators for **Task 2B (Interactive Shiny Presentation)** from the cleaned datasets generated in **Task 1B** (`data_processed/clean_*.rds`).
+
+- **Analysis scope:** The **35 comparable Greater Melbourne LGAs** (Unincorporated Vic is retained with `is_special_record = TRUE` in `clean_lga_base.rds` for audit transparency, and excluded from comparisons, rankings, and the composite index as justified in Task 1B Issue I3).
+- **Three progressive data forms** matching the Task 1A Presentation Plan:
+  1. **TA1 — Scale (Raw values):** Unique stops (broken down by exclusive stop mode so stacked bars sum exactly), unique routes by mode, and stop map coordinates.
+  2. **TA2 — Fair comparison (Processed values):** Rates (`stops_per_1000`, `weekday_freq_per_1000`), density (`stops_per_sqkm` using matched in-boundary stops), route frequency coverage %, and raw vs. fair rankings.
+  3. **TA3 — Overall position (Normalised / indexed values):** 0–100 min–max component scores, weighted composite index, tiers/percentiles, neighbour context (`lga_adjacents`), age mix & facility context, and a 5-scenario weighting sensitivity test.
+
+```{r load-cleaned}
+IN_DIR <- "data_processed"
+clean_lga_base    <- readRDS(file.path(IN_DIR, "clean_lga_base.rds"))
+clean_stop_routes <- readRDS(file.path(IN_DIR, "clean_stop_routes.rds"))
+clean_adjacent    <- readRDS(file.path(IN_DIR, "clean_adjacent.rds"))
+clean_stops_pts   <- readRDS(file.path(IN_DIR, "clean_stops_pts.rds"))
+
+lga_35 <- clean_lga_base %>% filter(!is_special_record)
+sr_35  <- clean_stop_routes %>% filter(lga_code21 %in% lga_35$lga_code21)
+
+tibble(
+  dataset = c("clean_lga_base (all)", "lga_35 (comparable LGAs)", "sr_35 (de-duplicated stop-route records)", "clean_stops_pts (36 LGAs)"),
+  rows = c(nrow(clean_lga_base), nrow(lga_35), nrow(sr_35), nrow(clean_stops_pts))
+) %>% kable(caption = "Input cleaned datasets entering Task 2A")
+```
+
+---
+
+# 2. Task Abstraction 1 — Scale (Raw Values)
+
+- **Datasets used:** `clean_stop_routes.rds`, `clean_lga_base.rds`, `clean_stops_pts.rds`
+- **Variables selected:** `lga_code21`, `lga_name21`, `lga_name24`, `dominant_sector`, `sector_mix`, `stop_id`, `vehicle`, `route_key`, `lon`, `lat`, `in_boundary`
+- **Key joins & aggregations:**
+  - Filter `clean_stop_routes` to the 35 comparable LGAs (`lga_code21 %in% lga_35$lga_code21`).
+  - Group by `(lga_code21, stop_id)` to classify each physical stop into mutually exclusive mode groups (`Bus only`, `Tram only`, `Train only`, `Shared (Bus + Tram)`). This guarantees stacked bar segments sum **exactly** to `unique_stops` without double counting.
+  - Count distinct `route_key` per LGA and mode (`bus_routes`, `tram_routes`, `train_routes`), which also sums **exactly** to `unique_routes`.
+  - Inner join `clean_stops_pts` with the classified stops to create `ta1_stops_map.rds` for the interactive stop point map.
+
+```{r ta1-processing}
+stop_modes <- sr_35 %>%
+  group_by(lga_code21, stop_id) %>%
+  summarise(
+    has_bus     = any(vehicle == "Bus"),
+    has_tram    = any(vehicle == "Tram"),
+    has_train   = any(vehicle == "Train"),
+    n_routes    = n_distinct(route_key),
+    modes_combo = paste(sort(unique(vehicle)), collapse = " + "),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    stop_mode = case_when(
+      modes_combo == "Bus"   ~ "Bus only",
+      modes_combo == "Tram"  ~ "Tram only",
+      modes_combo == "Train" ~ "Train only",
+      TRUE                   ~ "Shared (multi-mode)"
+    ),
+    stop_mode = factor(stop_mode, levels = c("Bus only", "Tram only", "Train only", "Shared (multi-mode)"))
+  )
+
+stops_wide <- stop_modes %>%
+  count(lga_code21, stop_mode, name = "n") %>%
+  pivot_wider(names_from = stop_mode, values_from = n, values_fill = 0L) %>%
+  rename(
+    bus_only_stops   = `Bus only`,
+    tram_only_stops  = `Tram only`,
+    train_only_stops = `Train only`,
+    shared_stops     = `Shared (multi-mode)`
+  )
+
+routes_wide <- sr_35 %>%
+  distinct(lga_code21, vehicle, route_key) %>%
+  count(lga_code21, vehicle, name = "n") %>%
+  pivot_wider(names_from = vehicle, values_from = n, values_fill = 0L) %>%
+  rename(bus_routes = Bus, tram_routes = Tram, train_routes = Train)
+
+ta1_lga_scale <- lga_35 %>%
+  select(lga_code21, lga_name21, lga_name24, dominant_sector, sector_mix,
+         sqkm, cbd_km, population_2024, stops_in_boundary, partial_boundary) %>%
+  left_join(
+    sr_35 %>%
+      group_by(lga_code21) %>%
+      summarise(
+        stop_route_records = n(),
+        unique_stops       = n_distinct(stop_id),
+        unique_routes      = n_distinct(route_key),
+        vehicle_types      = n_distinct(vehicle),
+        modes_present      = paste(sort(unique(vehicle)), collapse = ", "),
+        .groups = "drop"
+      ),
+    by = "lga_code21"
+  ) %>%
+  left_join(stops_wide, by = "lga_code21") %>%
+  left_join(routes_wide, by = "lga_code21") %>%
+  arrange(desc(unique_stops))
+
+stopifnot(all(ta1_lga_scale$bus_only_stops + ta1_lga_scale$tram_only_stops +
+              ta1_lga_scale$train_only_stops + ta1_lga_scale$shared_stops == ta1_lga_scale$unique_stops))
+stopifnot(all(ta1_lga_scale$bus_routes + ta1_lga_scale$tram_routes +
+              ta1_lga_scale$train_routes == ta1_lga_scale$unique_routes))
+
+ta1_lga_scale %>%
+  select(lga_name21, dominant_sector, unique_stops, bus_only_stops, tram_only_stops,
+         train_only_stops, shared_stops, unique_routes, vehicle_types) %>%
+  head(10) %>%
+  kable(caption = "TA1 Output Preview (Top 10 LGAs by Unique Stops — Raw Values)")
+```
+
+---
+
+# 3. Task Abstraction 2 — Fair Comparison (Processed Values)
+
+- **Datasets used:** `ta1_lga_scale`, `clean_lga_base.rds`, `clean_stop_routes.rds` (already linked with `routes_city_freq.csv` via `route_key`)
+- **Variables selected:** `unique_stops`, `stops_in_boundary`, `sqkm`, `cbd_km`, `population_2024`, `route_key`, `daily_freq`, `weekday_freq`, `weekend_freq`, `dominant_sector`, `partial_boundary`
+- **Processed values created:**
+  - `stops_per_1000 = unique_stops / population_2024 * 1000`
+  - `stops_per_sqkm = stops_in_boundary / sqkm` (uses in-boundary stops so the four partial-boundary outer LGAs use matching geography; `stops_per_sqkm_all = unique_stops / sqkm` is also retained for comparison)
+  - `weekday_freq_sum` = sum of `weekday_freq` across **distinct matched routes** per LGA (missing frequencies remain `NA`, never 0), with `freq_coverage_pct = 100 * routes_with_freq / routes_total`
+  - `weekday_freq_per_1000 = weekday_freq_sum / population_2024 * 1000`
+  - Raw vs. fair rankings (`rank_raw_stops`, `rank_stops_per_1000`, `rank_stops_per_sqkm`, `rank_weekday_per_1000`) and rank shifts (`raw_rank - fair_rank`)
+
+```{r ta2-processing}
+lga_freq_summary <- sr_35 %>%
+  distinct(lga_code21, route_key, daily_freq, weekday_freq, weekend_freq) %>%
+  group_by(lga_code21) %>%
+  summarise(
+    routes_total        = n(),
+    routes_with_freq    = sum(!is.na(weekday_freq)),
+    routes_missing_freq = sum(is.na(weekday_freq)),
+    freq_coverage_pct   = round(100 * routes_with_freq / routes_total, 1),
+    daily_freq_sum      = if_else(routes_with_freq > 0, sum(daily_freq, na.rm = TRUE), NA_real_),
+    weekday_freq_sum    = if_else(routes_with_freq > 0, sum(weekday_freq, na.rm = TRUE), NA_real_),
+    weekend_freq_sum    = if_else(routes_with_freq > 0, sum(weekend_freq, na.rm = TRUE), NA_real_),
+    .groups = "drop"
+  )
+
+ta2_lga_fair <- ta1_lga_scale %>%
+  left_join(lga_freq_summary, by = "lga_code21") %>%
+  mutate(
+    stops_per_1000         = unique_stops / population_2024 * 1000,
+    stops_per_sqkm         = stops_in_boundary / sqkm,
+    stops_per_sqkm_all     = unique_stops / sqkm,
+    weekday_freq_per_1000  = weekday_freq_sum / population_2024 * 1000,
+    rank_raw_stops         = rank(-unique_stops, ties.method = "min"),
+    rank_stops_per_1000    = rank(-stops_per_1000, ties.method = "min"),
+    rank_stops_per_sqkm    = rank(-stops_per_sqkm, ties.method = "min"),
+    rank_weekday_per_1000  = rank(-weekday_freq_per_1000, ties.method = "min"),
+    shift_stops_per_1000   = rank_raw_stops - rank_stops_per_1000,
+    shift_stops_per_sqkm   = rank_raw_stops - rank_stops_per_sqkm,
+    shift_weekday_per_1000 = rank_raw_stops - rank_weekday_per_1000,
+    low_freq_coverage      = freq_coverage_pct < 85
+  ) %>%
+  arrange(rank_stops_per_sqkm)
+
+ta2_lga_fair %>%
+  transmute(
+    LGA = lga_name21,
+    Sector = dominant_sector,
+    `CBD (km)` = cbd_km,
+    `Stops/km2` = round(stops_per_sqkm, 2),
+    `Stops/1k` = round(stops_per_1000, 2),
+    `Wkday Freq/1k` = round(weekday_freq_per_1000, 2),
+    `Freq Cov (%)` = freq_coverage_pct,
+    `Raw Rank` = rank_raw_stops,
+    `Density Rank` = rank_stops_per_sqkm
+  ) %>%
+  head(10) %>%
+  kable(caption = "TA2 Output Preview (Top 10 LGAs by Stop Density — Processed Values)")
+```
+
+---
+
+# 4. Task Abstraction 3 — Overall Position (Normalised 0–100 Index)
+
+- **Datasets used:** `ta2_lga_fair`, `clean_lga_base.rds` (age groups & contextual facilities), `clean_adjacent.rds`
+- **Normalised / indexed values created:**
+  - Each of the 4 indicators (`stops_per_sqkm`, `stops_per_1000`, `weekday_freq_per_1000`, `vehicle_types`) is min–max rescaled across the 35 comparable LGAs to a common **0–100 scale**: $(x - \min) / (\max - \min) \times 100$.
+  - **Default Composite Index (`index_equal`):** Equal 25% weighted mean of the 4 normalised component scores (adjustable interactively via sliders in the Shiny app).
+  - **Relative standing:** `index_rank` (1–35), `index_percentile` (0–100), and `index_tier` (Higher / Middle / Lower third).
+  - **Neighbour context:** Mean equal-weight index of adjacent LGAs inside the 35-LGA study set (`neighbours_mean_index`).
+  - **Sensitivity test:** Compares equal weights (`S0`) against 5 alternative weightings (`S1`–`S5`) to show how weighting judgements affect ranks.
+
+```{r ta3-processing}
+ta3_lga_index           <- readRDS(file.path(IN_DIR, "ta3_lga_index.rds"))
+ta3_sensitivity_summary <- readRDS(file.path(IN_DIR, "ta3_sensitivity_summary.rds"))
+
+ta3_lga_index %>%
+  transmute(
+    Rank = index_rank,
+    LGA = lga_name21,
+    Sector = dominant_sector,
+    `Density (0-100)` = round(score_density, 1),
+    `Per Res (0-100)` = round(score_per_resident, 1),
+    `Weekday (0-100)` = round(score_weekday, 1),
+    `Modes (0-100)` = round(score_modes, 1),
+    `Index (0-100)` = round(index_equal, 1),
+    `Neighbours Mean` = round(neighbours_mean_index, 1),
+    Flags = data_flags
+  ) %>%
+  head(12) %>%
+  kable(caption = "TA3 Output Preview (Top 12 LGAs on Equal-Weight 0–100 Composite Index)")
+
+ta3_sensitivity_summary %>%
+  kable(caption = "TA3 Weighting Sensitivity Analysis (Spearman rank correlation vs. Equal Weights)")
+```
+
+---
+
+# 5. Summary of Processed Files Ready for Task 2B (Shiny App)
+
+All processed outputs are saved in `data_processed/` (both `.rds` for fast Shiny loading and `.csv` for human inspection):
+
+| Output File | Rows | Used In | Description |
+|---|---:|---|---|
+| `ta1_lga_scale.rds` / `.csv` | 35 | Tab 1 (Step 1), Tab 5 | Raw stop & route counts by transport mode for the 35 comparable LGAs |
+| `ta1_stops_by_mode_long.rds` | 140 | Tab 1 (Step 1) | Long-format stop mode composition for the sorted stacked bar chart |
+| `ta1_routes_by_mode_long.rds` | 105 | Tab 1 (Step 1) | Long-format route mode composition when switching count toggle to routes |
+| `ta1_stops_map.rds` | 21,383 | Tab 1 (Step 1) | One point per unique stop (lon/lat, mode, route count) for the Leaflet stop map |
+| `ta2_lga_fair.rds` / `.csv` | 35 | Tab 1 (Step 2), Tab 5 | Population & area-adjusted rates, frequency coverage %, and raw vs. fair ranks |
+| `ta3_lga_index.rds` / `.csv` | 35 | Tab 1 (Step 3), Tab 5 | Min–max 0–100 component scores, default index, tiers, neighbour & age/facility context |
+| `ta3_sensitivity.rds` / `.csv` | 35 | Tab 1 (Step 3), Tab 5 | Per-LGA rank range across the 6 weighting scenarios (S0–S5) |
+| `ta3_sensitivity_summary.rds` | 6 | Tab 1 (Step 3), Tab 5 | Scenario-level Spearman correlations, max rank shift, and top/bottom 3 LGAs |
+| `lga_geo_wgs84.rds` | 36 | Tab 1 (Steps 1–2) | Simplified WGS84 LGA boundary polygons for fast Leaflet rendering |

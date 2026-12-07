@@ -1,0 +1,36 @@
+lga_code21,lga_name21,dominant_sector,equal_rank,equal_index,min_rank,max_rank,rank_range,mean_rank,rank_S0,rank_S1,rank_S2,rank_S3,rank_S4,rank_S5
+21890,Darebin,Middle Melbourne,1,85.3,1,4,3,1.8,1,2,1,4,2,1
+26350,Stonnington,Inner Melbourne,2,83.1,1,4,3,2,2,1,4,2,1,2
+24330,Maribyrnong,Middle Melbourne,3,78.3,3,8,5,4.8,3,6,3,8,5,4
+26980,Whitehorse,Middle Melbourne,4,78.2,2,8,6,4.7,4,8,2,5,4,5
+27350,Yarra,Inner Melbourne,5,76.6,1,15,14,5.3,5,5,15,1,3,3
+22310,Glen Eira,Middle Melbourne,6,75.4,3,10,7,6.3,6,3,10,6,7,6
+24600,Melbourne,Inner Melbourne,7,74.2,3,17,14,7.8,7,7,17,3,6,7
+25250,Moreland,Middle Melbourne,8,73.5,8,12,4,9.2,8,9,9,12,9,8
+20910,Bayside (Vic.),Middle Melbourne,9,73.4,5,11,6,8.7,9,11,5,10,8,9
+25060,Moonee Valley,Middle Melbourne,10,72.6,6,11,5,9.8,10,10,6,11,11,11
+25900,Port Phillip,Inner Melbourne,11,71.8,4,20,16,10.3,11,4,20,7,10,10
+20660,Banyule,Middle Melbourne,12,69.6,8,13,5,11,12,12,8,9,12,13
+21110,Boroondara,Middle Melbourne,13,63.3,13,19,6,15,13,13,19,14,13,18
+23430,Kingston (Vic.),Middle Melbourne,14,58.3,7,15,8,12.5,14,14,7,13,15,12
+24970,Monash,Middle Melbourne,15,54.4,15,18,3,15.7,15,15,18,15,16,15
+24410,Maroondah,Outer Melbourne,16,51.6,16,20,4,17.2,16,16,16,20,18,17
+22670,Greater Dandenong,Outer Melbourne,17,51.6,14,19,5,16.5,17,19,14,16,17,16
+23110,Hobsons Bay,Middle Melbourne,18,51.2,13,19,6,17.5,18,17,13,19,19,19
+23670,Knox,Outer Melbourne,19,50.2,12,21,9,18.3,19,18,12,21,20,20
+21180,Brimbank,Middle Melbourne,20,45.3,20,23,3,21.3,20,21,23,22,21,21
+22170,Frankston,Outer Melbourne,21,44.1,21,23,2,22.2,21,22,22,23,23,22
+24210,Manningham,Outer Melbourne,22,43.6,11,28,17,18.7,22,20,11,17,28,14
+27070,Whittlesea,Outer Melbourne,23,42.6,14,26,12,22.8,23,25,25,24,14,26
+25710,Nillumbik,Outer Melbourne,24,41.6,18,24,6,22.3,24,23,24,18,22,23
+27450,Yarra Ranges,Outer Melbourne,25,39.7,21,25,4,23.8,25,24,21,25,24,24
+23270,Hume,Outer Melbourne,26,30.5,25,27,2,25.8,26,26,27,26,25,25
+25340,Mornington Peninsula,Outer Melbourne,27,29.1,26,28,2,26.8,27,28,26,27,26,27
+21610,Casey,Outer Melbourne,28,25.4,27,28,1,27.7,28,27,28,28,27,28
+25150,Moorabool,Outer Melbourne,29,19.3,29,32,3,30,29,30,30,32,29,30
+27260,Wyndham,Outer Melbourne,30,18.7,29,32,3,30.2,30,29,32,29,30,31
+24850,Mitchell,Outer Melbourne,31,16.8,31,33,2,31.7,31,32,31,33,31,32
+24650,Melton,Outer Melbourne,32,16.3,31,34,3,32.2,32,31,34,31,32,33
+21450,Cardinia,Outer Melbourne,33,14.8,30,35,5,33.2,33,34,35,30,33,34
+24130,Macedon Ranges,Outer Melbourne,34,14.6,33,35,2,34.2,34,35,33,34,34,35
+25620,Murrindindi,Outer Melbourne,35,9.4,29,35,6,32.7,35,33,29,35,35,29

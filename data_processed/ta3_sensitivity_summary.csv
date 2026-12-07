@@ -1,0 +1,7 @@
+scenario_id,scenario_name,spearman_rho,max_rank_move,top_3,bottom_3
+S0,Equal weights (25/25/25/25),1,0,"Darebin, Stonnington, Maribyrnong","Murrindindi, Macedon Ranges, Cardinia"
+S1,Density-focused (50/20/20/10),0.983,7,"Stonnington, Darebin, Glen Eira","Macedon Ranges, Cardinia, Murrindindi"
+S2,Per-resident focused (15/50/25/10),0.897,11,"Darebin, Whitehorse, Maribyrnong","Cardinia, Melton, Macedon Ranges"
+S3,Service-frequency focused (15/15/55/15),0.968,6,"Yarra, Stonnington, Melbourne","Murrindindi, Macedon Ranges, Mitchell"
+S4,Mode-variety focused (15/15/20/50),0.978,9,"Stonnington, Darebin, Yarra","Murrindindi, Macedon Ranges, Cardinia"
+S5,No mode variety (35/30/35/0),0.977,8,"Darebin, Stonnington, Yarra","Macedon Ranges, Cardinia, Melton"
